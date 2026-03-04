@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Factura - JeanSkirt</title>
+
+<style>
+
+/* ======== PANTALLA NORMAL ======== */
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg,#1e1e2f,#2c2c54);
+    margin:0;
+    padding:30px;
+}
+
+.factura {
+    max-width: 850px;
+    margin: auto;
+    background: white;
+    padding: 40px;
+    border-radius: 12px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+}
+
+.logo {
+    text-align:center;
+}
+
+.logo img {
+    width:120px;
+}
+
+h2 {
+    text-align:center;
+    margin:10px 0 30px 0;
+}
+
+.info {
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:20px;
+    font-size:14px;
+}
+
+.form-producto {
+    display:flex;
+    gap:10px;
+    margin-bottom:20px;
+}
+
+.form-producto input {
+    padding:8px;
+    border-radius:6px;
+    border:1px solid #ccc;
+    width:100%;
+}
+
+button {
+    padding:8px 14px;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.agregar {
+    background:#28a745;
+    color:white;
+}
+
+.imprimir {
+    background:#007bff;
+    color:white;
+    margin-top:20px;
+    width:100%;
+}
+
+table {
+    width:100%;
+    border-collapse: collapse;
+}
+
+th {
+    background:#222;
+    color:white;
+    padding:10px;
+    font-size:14px;
+}
+
+td {
+    padding:10px;
+    border-bottom:1px solid #ddd;
+    font-size:14px;
+}
+
+.derecha {
+    text-align:right;
+}
+
+.resumen {
+    margin-top:20px;
+}
+
+.total {
+    font-size:18px;
+    font-weight:bold;
+}
+
+/* ======== PAGO EN MISMA FILA ======== */
+.pago-row {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-top:15px;
+}
+
+/* ======== QUITAR FLECHA DEL DROPDOWN ======== */
+select {
+    padding:8px;
+    border-radius:6px;
+    border:1px solid #ccc;
+    appearance:none;
+    -webkit-appearance:none;
+    -moz-appearance:none;
+    background:none;
+    width:150px;
+}
+
+/* ======== IMPRESIÓN (LETRA GRANDE) ======== */
+@media print {
+
+    body {
+        background:white;
+        margin:0;
+        padding:0;
+    }
+
+    .factura {
+        box-shadow:none;
+        border-radius:0;
+        padding:10px;
+    }
+
+    .form-producto,
+    .agregar,
+    .imprimir {
+        display:none;
+    }
+
+    h2 {
+        font-size:24px;
+        margin:10px 0 20px 0;
+        text-align:center;
+    }
+
+    .info {
+        font-size:16px;
+        margin-bottom:20px;
+    }
+
+    th {
+        font-size:16px;
+        padding:8px 0;
+    }
+
+    td {
+        font-size:16px;
+        padding:8px 0;
+    }
+
+    .total {
+        font-size:22px;
+        font-weight:bold;
+    }
+
+    select {
+        font-size:16px;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="factura">
+
+    <div class="logo">
+        <img src="logo1.png" alt="Logo">
+    </div>
+
+    <div class="info">
+        <div><strong>Factura No:</strong> <span id="numeroFactura"></span></div>
+        <div><strong>Fecha:</strong> <span id="fecha"></span></div>
+    </div>
+
+    <!-- FORMULARIO -->
+    <div class="form-producto">
+        <input type="text" id="nombre" placeholder="Producto">
+        <input type="number" id="cantidad" placeholder="Cantidad">
+        <input type="number" id="precio" placeholder="Precio Unitario RD$">
+        <button class="agregar" onclick="agregarProducto()">Agregar</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Producto</th>
+                <th class="derecha">Cant.</th>
+                <th class="derecha">P. Unit</th>
+                <th class="derecha">Total</th>
+            </tr>
+        </thead>
+        <tbody id="tablaProductos"></tbody>
+    </table>
+
+    <table class="resumen">
+        <tr>
+            <td></td>
+            <td class="derecha">Subtotal:</td>
+            <td class="derecha" id="subtotal">RD$0.00</td>
+        </tr>
+        <tr>
+            <td></td>
+            <td class="derecha">ITBIS (18%):</td>
+            <td class="derecha" id="itbis">RD$0.00</td>
+        </tr>
+        <tr class="total">
+            <td></td>
+            <td class="derecha">Total:</td>
+            <td class="derecha" id="total">RD$0.00</td>
+        </tr>
+    </table>
+
+    <!-- PAGO EN MISMA FILA -->
+    <div class="pago-row">
+        <strong>Pago:</strong>
+        <select id="pago">
+            <option>Efectivo</option>
+            <option>Transferencia</option>
+            <option>Tarjeta</option>
+        </select>
+    </div>
+
+    <button class="imprimir" onclick="window.print()">Imprimir / Guardar PDF</button>
+
+</div>
+
+<script>
+const now = new Date();
+document.getElementById("numeroFactura").textContent =
+"JS-" + now.getTime();
+document.getElementById("fecha").textContent =
+now.toLocaleDateString("es-DO");
+
+let totalGeneral = 0;
+
+function agregarProducto() {
+    const nombre = document.getElementById("nombre").value;
+    const cantidad = parseFloat(document.getElementById("cantidad").value);
+    const precio = parseFloat(document.getElementById("precio").value);
+
+    if(!nombre || !cantidad || !precio) return;
+
+    const total = cantidad * precio;
+    totalGeneral += total;
+
+    const fila = `
+    <tr>
+        <td>${nombre}</td>
+        <td class="derecha">${cantidad}</td>
+        <td class="derecha">RD$${precio.toFixed(2)}</td>
+        <td class="derecha">RD$${total.toFixed(2)}</td>
+    </tr>`;
+
+    document.getElementById("tablaProductos").innerHTML += fila;
+
+    calcularResumen();
+
+    document.getElementById("nombre").value="";
+    document.getElementById("cantidad").value="";
+    document.getElementById("precio").value="";
+}
+
+function calcularResumen(){
+    const subtotal = totalGeneral / 1.18;
+    const itbis = totalGeneral - subtotal;
+
+    document.getElementById("subtotal").textContent = "RD$" + subtotal.toFixed(2);
+    document.getElementById("itbis").textContent = "RD$" + itbis.toFixed(2);
+    document.getElementById("total").textContent = "RD$" + totalGeneral.toFixed(2);
+}
+</script>
+
+</body>
+</html>
